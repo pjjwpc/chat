@@ -31,7 +31,17 @@ verifyCode:
 
 liveKit:
   url: "ws://127.0.0.1:7880" # LIVEKIT_URL, LiveKit server address and port
-  key: "APIGPW3gnFTzqHH"
-  secret: "23ztfSqsfQ8hKkHzHTl3Z4bvaxro0snjk5jwbp5p6Q3"
+  key: "CHANGE_ME_LIVEKIT_KEY"
+  secret: "CHANGE_ME_LIVEKIT_SECRET"
+
+casdoor:
+  enabled: true
+  endpoint: "http://localhost:8000"
+  clientId: "CHANGE_ME_CASDOOR_CLIENT_ID"
+  clientSecret: "CHANGE_ME_CASDOOR_CLIENT_SECRET"
+  syncSecret: "CHANGE_ME_CASDOOR_SYNC_SECRET"
+  redisCache: true
+  enableMetrics: true
+  enableTracing: false
 
 allowRegister: true

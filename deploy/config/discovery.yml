@@ -1,0 +1,17 @@
+### OpenIM Chat 容器化示例配置（由 config/discovery.yml 复制后按 docker 网络调整）
+### etcd 必须与 OpenIM Server 指向同一个实例（compose 里用服务名 etcd:2379），
+### 否则 Chat 的 rpc 注册与 OpenIM 的服务发现互相看不见。
+enable: "etcd"
+etcd:
+  rootDirectory: openim
+  address: [ etcd:2379 ]
+  username: ''
+  password: ''
+
+kubernetes:
+  namespace: default
+
+rpcService:
+  chat: chat-rpc-service
+  admin: admin-rpc-service
+  bot: bot-rpc-service

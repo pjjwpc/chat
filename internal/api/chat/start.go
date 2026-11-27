@@ -34,11 +34,11 @@ import (
 )
 
 type Config struct {
-	ApiConfig  config.API
-	ChatRPC    config.Chat
-	Discovery  config.Discovery
-	Share      config.Share
-	Redis      config.Redis
+	ApiConfig config.API
+	ChatRPC   config.Chat
+	Discovery config.Discovery
+	Share     config.Share
+	Redis     config.Redis
 
 	RuntimeEnv string
 }
@@ -77,7 +77,7 @@ func Start(ctx context.Context, index int, cfg *Config) error {
 	adminApi := New(chatClient, adminClient, im, &base)
 	adminApi.casdoorClient = NewCasdoorClient(cfg.ChatRPC.Casdoor)
 	adminApi.casdoorSyncSecret = cfg.ChatRPC.Casdoor.SyncSecret
-	
+
 	// Initialize Redis cache for Casdoor state if enabled
 	if cfg.ChatRPC.Casdoor.RedisCache {
 		rdb, err := redisutil.NewRedisClient(ctx, cfg.Redis.Build())
@@ -86,10 +86,10 @@ func Start(ctx context.Context, index int, cfg *Config) error {
 			adminApi.useRedisStateCache = true
 		}
 	}
-	
+
 	// Initialize RTC metrics collector
 	adminApi.rtcMetricsCollector = observability.NewDefaultRTCMetricsCollector()
-	
+
 	// Initialize observability (metrics and tracing) for Casdoor
 	if cfg.ChatRPC.Casdoor.EnableMetrics {
 		adminApi.metricsCollector = observability.NewDefaultMetricsCollector()
@@ -101,13 +101,27 @@ func Start(ctx context.Context, index int, cfg *Config) error {
 	} else {
 		adminApi.spanRecorder = &observability.NoopSpanRecorder{}
 	}
-	
+
 	adminApi.Livekit = rtc.NewLiveKit(cfg.ChatRPC.LiveKit.Key, cfg.ChatRPC.LiveKit.Secret, cfg.ChatRPC.LiveKit.URL)
 	mwApi := chatmw.New(adminClient)
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()
-	engine.Use(gin.Recovery(), mw.CorsHandler(), mw.GinParseOperationID())
-	
+	engine.Use(gin.Recovery())
+
+	// Initialize metrics exporter
+	metricsExporter := observability.NewMetricsExporter(adminApi.rtcMetricsCollector, adminApi.metricsCollector)
+
+	// Register Prometheus metrics endpoints FIRST (no middleware, no auth)
+	engine.GET("/metrics", func(c *gin.Context) {
+		metricsExporter.HandlePrometheus(c.Writer, c.Request)
+	})
+	engine.GET("/api/health", func(c *gin.Context) {
+		metricsExporter.HandleHealth(c.Writer, c.Request)
+	})
+
+	// Now add MINIMAL middleware
+	engine.Use(mw.CorsHandler(), mw.GinParseOperationID())
+
 	// Add observability middleware if enabled
 	if cfg.ChatRPC.Casdoor.EnableMetrics {
 		engine.Use(observability.MetricsMiddleware(adminApi.metricsCollector))
@@ -115,11 +129,10 @@ func Start(ctx context.Context, index int, cfg *Config) error {
 	if cfg.ChatRPC.Casdoor.EnableTracing {
 		engine.Use(observability.TracingMiddleware(adminApi.spanRecorder))
 	}
-	
+
 	SetChatRoute(engine, adminApi, mwApi)
 
-	// Initialize metrics exporter and add routes
-	metricsExporter := observability.NewMetricsExporter(adminApi.rtcMetricsCollector, adminApi.metricsCollector)
+	// Register authenticated metrics endpoints
 	engine.GET("/api/metrics", func(c *gin.Context) {
 		metricsExporter.HandleMetrics(c.Writer, c.Request)
 	})
@@ -128,12 +141,6 @@ func Start(ctx context.Context, index int, cfg *Config) error {
 	})
 	engine.GET("/api/metrics/casdoor", func(c *gin.Context) {
 		metricsExporter.HandleCasdoorMetrics(c.Writer, c.Request)
-	})
-	engine.GET("/api/health", func(c *gin.Context) {
-		metricsExporter.HandleHealth(c.Writer, c.Request)
-	})
-	engine.GET("/metrics", func(c *gin.Context) {
-		metricsExporter.HandlePrometheus(c.Writer, c.Request)
 	})
 
 	var (

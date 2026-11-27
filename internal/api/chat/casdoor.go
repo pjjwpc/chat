@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -18,6 +19,7 @@ import (
 	"github.com/openimsdk/chat/pkg/common/constant"
 	"github.com/openimsdk/chat/pkg/common/db/cache"
 	"github.com/openimsdk/chat/pkg/common/mctx"
+	"github.com/openimsdk/chat/pkg/eerrs"
 	"github.com/openimsdk/chat/pkg/protocol/admin"
 	chatpb "github.com/openimsdk/chat/pkg/protocol/chat"
 	"github.com/openimsdk/protocol/sdkws"
@@ -332,8 +334,11 @@ func (o *Api) completeCasdoorLogin(c *gin.Context, profile *CasdoorProfile, plat
 	}
 	isUserNotExist, err := o.imApiCaller.AccountCheckSingle(apiCtx, resp.UserId)
 	if err != nil {
-		apiresp.GinError(c, err)
-		return
+		if !errors.Is(err, eerrs.ErrAccountAlreadyRegister) {
+			apiresp.GinError(c, err)
+			return
+		}
+		isUserNotExist = false
 	}
 	if isUserNotExist {
 		err = o.imApiCaller.RegisterUser(apiCtx, []*sdkws.UserInfo{{
@@ -440,7 +445,7 @@ func (o *Api) saveCasdoorState(state string, data *casdoorState) {
 		}
 		// Fall back to in-memory if Redis fails
 	}
-	
+
 	// In-memory fallback
 	o.casdoorStateMu.Lock()
 	defer o.casdoorStateMu.Unlock()
@@ -464,7 +469,7 @@ func (o *Api) consumeCasdoorState(state string, redirectURI string, client strin
 		}
 		// Fall back to in-memory if Redis fails
 	}
-	
+
 	// In-memory fallback
 	o.casdoorStateMu.Lock()
 	defer o.casdoorStateMu.Unlock()

@@ -1,0 +1,19 @@
+### OpenIM Chat 容器化示例配置（由 config/mongodb.yml 复制后按 docker 网络调整）
+### Chat 与 OpenIM Server 共用同一个 MongoDB 库 openim_v3，账号也必须一致：
+###   openIM / CHANGE_ME_MONGODB_PASSWORD / authSource=openim_v3
+# URI for database connection, leave empty if using address and credential settings directly
+uri: ""
+# List of MongoDB server addresses
+address: [mongo:27017]
+# Name of the database
+database: openim_v3
+# Username for database authentication
+username: openIM
+# Password for database authentication
+password: CHANGE_ME_MONGODB_PASSWORD
+# Authentication source for database authentication, if use root user, set it to admin
+authSource: openim_v3
+# Maximum number of connections in the connection pool
+maxPoolSize: 100
+# Maximum number of retry attempts for a failed database connection
+maxRetry: 10

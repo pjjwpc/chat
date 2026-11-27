@@ -1,0 +1,17 @@
+### OpenIM Chat 容器化示例配置
+### apiURL 必须指向 OpenIM Server 的 HTTP API（compose 中为 openim-api:10002）。
+### secret 必须与 OpenIM Server 的 share.yml.secret 完全一致，并在部署前替换占位符。
+### adminUserID 必须与 OpenIM Server 的 imAdminUser.userIDs 一致（这里是 imAdmin）。
+openIM:
+  # OpenIM API address
+  apiURL: http://openim-api:10002
+  # OpenIM secret key, must be consistent with OpenIM
+  secret: CHANGE_ME_OPENIM_SECRET
+  # OpenIM administrator userID, must be consistent with OpenIM
+  adminUserID: imAdmin
+  # Refresh OpenIM token interval
+  tokenRefreshInterval: 120  # unit: minute
+
+chatAdmin:
+   # Default username and password for the admin
+  - "chatAdmin"

@@ -1,0 +1,144 @@
+# OpenIM Chat 容器编排（6 个 Chat 服务）
+#
+# 前置条件：OpenIM Server 编排已启动，且其 docker 网络名是 openim（本文件以 external 引用）。
+#
+# 用法：
+#   cd deploy
+#   cp .env.example .env
+#   docker compose up -d
+#
+# 说明：
+#   1. 所有 Chat 服务共用同一个镜像 openim-chat，靠环境变量 BINARY 区分。
+#   2. Chat 依赖 OpenIM Server 提供的基础设施（etcd / MongoDB / Redis / MinIO）
+#      以及 openim-api 的 HTTP 接口，因此 config/*.yml 里写的是 openim 网络内的服务名。
+#   3. 端口：chat-api 10008（客户端业务接口）、admin-api 10009（管理后台）、
+#      bot-api 10010（机器人）。三个 rpc 服务监听 30300/30200/30400，
+#      只通过 etcd 服务发现被内部调用，不需要映射到宿主机。
+
+name: openim-chat
+
+networks:
+  # 复用 OpenIM Server 创建的 docker 网络，两个编排处于同一网络平面
+  openim:
+    name: openim
+    external: true
+
+x-chat-common: &chat-common
+  image: ${OPENIM_CHAT_IMAGE:-harbor.ktyy.com/medical/openim-chat:latest}
+  restart: always
+  networks:
+    - openim
+  volumes:
+    - ./config:/app/config:ro
+    - ./data/logs:/app/logs
+  environment:
+    TZ: Asia/Shanghai
+    CONFIG_DIR: /app/config
+    LOG_DIR: /app/logs
+    POD_INDEX: "0"
+  ulimits:
+    nofile:
+      soft: 10000
+      hard: 10000
+  logging:
+    driver: json-file
+    options:
+      max-size: "100m"
+      max-file: "3"
+
+services:
+  # ------------------------------------------------------------------
+  # RPC 服务：监听固定端口，靠 etcd 注册被 api 调用，不对外暴露
+  # ------------------------------------------------------------------
+
+  chat-rpc:
+    <<: *chat-common
+    container_name: chat-rpc
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_DIR: /app/config
+      LOG_DIR: /app/logs
+      POD_INDEX: "0"
+      BINARY: chat-rpc
+    # 30300: 业务 RPC；配置见 config/chat-rpc-chat.yml
+    expose:
+      - "30300"
+
+  admin-rpc:
+    <<: *chat-common
+    container_name: admin-rpc
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_DIR: /app/config
+      LOG_DIR: /app/logs
+      POD_INDEX: "0"
+      BINARY: admin-rpc
+    # 30200: 管理后台 RPC；配置见 config/chat-rpc-admin.yml
+    expose:
+      - "30200"
+
+  bot-rpc:
+    <<: *chat-common
+    container_name: bot-rpc
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_DIR: /app/config
+      LOG_DIR: /app/logs
+      POD_INDEX: "0"
+      BINARY: bot-rpc
+    # 30400: 机器人 RPC；配置见 config/chat-rpc-bot.yml
+    expose:
+      - "30400"
+
+  # ------------------------------------------------------------------
+  # API 服务：对外提供 HTTP 接口
+  # ------------------------------------------------------------------
+
+  chat-api:
+    <<: *chat-common
+    container_name: chat-api
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_DIR: /app/config
+      LOG_DIR: /app/logs
+      POD_INDEX: "0"
+      BINARY: chat-api
+    # 10008: 客户端业务接口（登录、用户、好友、RTC、Casdoor 登录等）
+    ports:
+      - "${CHAT_API_PORT:-10008}:10008"
+    depends_on:
+      - chat-rpc
+      - admin-rpc
+      - bot-rpc
+
+  admin-api:
+    <<: *chat-common
+    container_name: admin-api
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_DIR: /app/config
+      LOG_DIR: /app/logs
+      POD_INDEX: "0"
+      BINARY: admin-api
+    # 10009: 管理后台接口（需配套管理前端）
+    ports:
+      - "${ADMIN_API_PORT:-10009}:10009"
+    depends_on:
+      - chat-rpc
+      - admin-rpc
+
+  bot-api:
+    <<: *chat-common
+    container_name: bot-api
+    environment:
+      TZ: Asia/Shanghai
+      CONFIG_DIR: /app/config
+      LOG_DIR: /app/logs
+      POD_INDEX: "0"
+      BINARY: bot-api
+    # 10010: 机器人/开放接口
+    ports:
+      - "${BOT_API_PORT:-10010}:10010"
+    depends_on:
+      - chat-rpc
+      - bot-rpc

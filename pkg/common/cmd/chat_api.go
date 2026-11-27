@@ -21,6 +21,7 @@ func NewChatApiCmd() *ChatApiCmd {
 	ret.configMap = map[string]any{
 		config.ShareFileName:           &ret.apiConfig.Share,
 		config.ChatAPIChatCfgFileName:  &ret.apiConfig.ApiConfig,
+		config.ChatRPCChatCfgFileName:  &ret.apiConfig.ChatRPC,
 		config.DiscoveryConfigFileName: &ret.apiConfig.Discovery,
 		config.RedisConfigFileName:     &ret.apiConfig.Redis,
 	}

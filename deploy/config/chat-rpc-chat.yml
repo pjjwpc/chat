@@ -1,0 +1,55 @@
+### OpenIM Chat 容器化示例配置（音频/视频通话 + Casdoor 单点登录）
+### liveKit.url      : LiveKit 服务地址。本示例假设同网络有名为 livekit 的服务且监听 7880；
+###                    没有 LiveKit 时保持占位即可，仅影响音视频通话，不影响文字消息。
+### casdoor.enabled  : 是否启用 Casdoor 登录（/account/casdoor/* 路由）。
+### casdoor.endpoint : 必须是**浏览器和 Chat 后端都能访问**的 Casdoor 地址（不要写 localhost，
+###                    容器内 localhost 不是宿主机）。
+### casdoor.clientId / clientSecret : Casdoor 应用（Application）的凭证，替换成自己的。
+### casdoor.syncSecret : 仅 /account/casdoor/sync 这个 webhook 用，登录链路不依赖。
+rpc:
+  # The IP address where this RPC service registers itself; if left blank, it defaults to the internal network IP
+  registerIP: ''
+  # IP address that the RPC service listens on; setting to 0.0.0.0 listens on both internal and external IPs. If left blank, it automatically uses the internal network IP
+  listenIP: 0.0.0.0
+  # List of ports that the RPC service listens on; configuring multiple ports will launch multiple instances.
+  ports: [ 30300 ]
+
+verifyCode:
+  validTime: 300
+  validCount: 5
+  uintTime: 86400
+  maxCount: 10
+  superCode: "666666"
+  len: 6
+  phone:
+    use: "superCode"  # superCode: user superCode; ali: use ali verify code;
+    ali:
+      endpoint: ""
+      accessKeyId: ""
+      accessKeySecret: ""
+      signName: ""
+      verificationCodeTemplateCode: ""
+  mail:
+    use: "superCode"  # superCode: user superCode; mail: use mail verify code;
+    title: ""
+    senderMail: ""
+    senderAuthorizationCode: ""
+    smtpAddr: ""
+    smtpPort:
+
+liveKit:
+  url: "ws://livekit:7880" # LIVEKIT_URL, LiveKit server address and port
+  key: "CHANGE_ME_LIVEKIT_KEY"
+  secret: "CHANGE_ME_LIVEKIT_SECRET"
+
+casdoor:
+  enabled: true
+  endpoint: "http://casdoor.ktyy.com"
+  clientId: "CHANGE_ME_CASDOOR_CLIENT_ID"
+  clientSecret: "CHANGE_ME_CASDOOR_CLIENT_SECRET"
+  syncSecret: "CHANGE_ME_CASDOOR_SYNC_SECRET"
+  redisCache: true
+  enableMetrics: true
+  enableTracing: false
+
+allowRegister: true

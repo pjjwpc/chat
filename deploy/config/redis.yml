@@ -1,0 +1,16 @@
+### OpenIM Chat 容器化示例配置（由 config/redis.yml 复制后按 docker 网络调整）
+### 与 OpenIM Server 共用同一个 Redis，密码必须与 compose 的 --requirepass 一致。
+# List of Redis server addresses
+address: [ redis:6379 ]
+# Username for Redis authentication (leave blank if not used)
+username: ''
+# Password for Redis authentication
+password: "CHANGE_ME_REDIS_PASSWORD"
+# Enable or disable pipeline processing
+enablePipeline: false
+# Enable or disable cluster mode
+clusterMode: false
+# Database index to be used
+db: 0
+# Maximum number of retry attempts for a failed connection
+maxRetry: 10
