@@ -405,6 +405,7 @@ type createIngressResp struct {
 	IngressID string `json:"ingressId"`
 	URL       string `json:"url"`
 	StreamKey string `json:"streamKey"`
+	PushURL   string `json:"pushUrl"`
 }
 
 func (o *Api) CreateRtcIngress(c *gin.Context) {
@@ -417,23 +418,36 @@ func (o *Api) CreateRtcIngress(c *gin.Context) {
 		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit not configured"))
 		return
 	}
-	// TODO: Implement CreateIngress in LiveKit client
-	// info, err := o.Livekit.CreateIngress(c.Request.Context(), req.RoomName, req.ParticipantIdentity, req.ParticipantName)
-	// For now, return placeholder response
+	info, err := o.Livekit.CreateIngress(c.Request.Context(), req.RoomName, req.ParticipantIdentity, req.ParticipantName)
+	if err != nil {
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg(err.Error()))
+		return
+	}
+	pushURL := info.Url
+	if pushURL == "" {
+		base := o.Livekit.GetIngressRTMPBase()
+		if base != "" && info.StreamKey != "" {
+			pushURL = base + "/" + info.StreamKey
+		}
+	}
 	apiresp.GinSuccess(c, &createIngressResp{
-		IngressID: "placeholder-ingress-id",
-		URL:       "placeholder-url",
-		StreamKey: "placeholder-stream-key",
+		IngressID: info.IngressId,
+		URL:       info.Url,
+		StreamKey: info.StreamKey,
+		PushURL:   pushURL,
 	})
 }
 
 type startEgressReq struct {
-	RoomName  string `json:"roomName"  binding:"required"`
-	StreamUrl string `json:"streamUrl" binding:"required"`
+	RoomName      string `json:"roomName"      binding:"required"`
+	ParticipantID string `json:"participantId" binding:"required"`
 }
 
 type startEgressResp struct {
-	EgressID string `json:"egressId"`
+	EgressID    string `json:"egressId"`
+	PublishURL  string `json:"publishUrl"`
+	PlaybackURL string `json:"playbackUrl"`
+	StreamKey   string `json:"streamKey"`
 }
 
 func (o *Api) StartRtcEgress(c *gin.Context) {
@@ -446,8 +460,26 @@ func (o *Api) StartRtcEgress(c *gin.Context) {
 		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit not configured"))
 		return
 	}
-	// TODO: Implement StartRtmpEgress in LiveKit client
-	// info, err := o.Livekit.StartRtmpEgress(c.Request.Context(), req.RoomName, req.StreamUrl)
-	// For now, return placeholder response
-	apiresp.GinSuccess(c, &startEgressResp{EgressID: "placeholder-egress-id"})
+	streamKey := req.RoomName + "_" + req.ParticipantID
+	publishURL := o.Livekit.BuildEgressStreamURL(streamKey)
+	if publishURL == "" {
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit egress RTMP base not configured"))
+		return
+	}
+	playbackURL := o.Livekit.BuildPlaybackURL(streamKey)
+	if playbackURL == "" {
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit playback RTMP base not configured"))
+		return
+	}
+	info, err := o.Livekit.StartParticipantRtmpEgress(c.Request.Context(), req.RoomName, req.ParticipantID, publishURL)
+	if err != nil {
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg(err.Error()))
+		return
+	}
+	apiresp.GinSuccess(c, &startEgressResp{
+		EgressID:    info.EgressId,
+		PublishURL:  publishURL,
+		PlaybackURL: playbackURL,
+		StreamKey:   streamKey,
+	})
 }

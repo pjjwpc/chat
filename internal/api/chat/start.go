@@ -102,7 +102,7 @@ func Start(ctx context.Context, index int, cfg *Config) error {
 		adminApi.spanRecorder = &observability.NoopSpanRecorder{}
 	}
 
-	adminApi.Livekit = rtc.NewLiveKit(cfg.ChatRPC.LiveKit.Key, cfg.ChatRPC.LiveKit.Secret, cfg.ChatRPC.LiveKit.URL)
+	adminApi.Livekit = rtc.NewLiveKit(cfg.ChatRPC.LiveKit.Key, cfg.ChatRPC.LiveKit.Secret, cfg.ChatRPC.LiveKit.URL, cfg.ChatRPC.LiveKit.IngressRTMPBase, cfg.ChatRPC.LiveKit.EgressRTMPBase, cfg.ChatRPC.LiveKit.PlaybackRTMPBase)
 	mwApi := chatmw.New(adminClient)
 	gin.SetMode(gin.ReleaseMode)
 	engine := gin.New()

@@ -33,6 +33,9 @@ liveKit:
   url: "ws://127.0.0.1:7880" # LIVEKIT_URL, LiveKit server address and port
   key: "CHANGE_ME_LIVEKIT_KEY"
   secret: "CHANGE_ME_LIVEKIT_SECRET"
+  ingressRTMPBase: "rtmp://127.0.0.1:1935/live"    # livekit-ingress RTMP 收流地址（仅推流）
+  egressRTMPBase: "rtmp://127.0.0.1:19350/live"    # livekit-egress 推流目标（SRS 收流）
+  playbackRTMPBase: "rtmp://127.0.0.1:19350/live"  # 小程序 live-player 拉流地址
 
 casdoor:
   enabled: true

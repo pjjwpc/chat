@@ -124,9 +124,12 @@ type Chat struct {
 	} `mapstructure:"rpc"`
 	VerifyCode VerifyCode `mapstructure:"verifyCode"`
 	LiveKit    struct {
-		URL    string `mapstructure:"url"`
-		Key    string `mapstructure:"key"`
-		Secret string `mapstructure:"secret"`
+		URL              string `mapstructure:"url"`
+		Key              string `mapstructure:"key"`
+		Secret           string `mapstructure:"secret"`
+		IngressRTMPBase  string `mapstructure:"ingressRTMPBase"`
+		EgressRTMPBase   string `mapstructure:"egressRTMPBase"`
+		PlaybackRTMPBase string `mapstructure:"playbackRTMPBase"`
 	} `mapstructure:"liveKit"`
 	Casdoor       Casdoor `mapstructure:"casdoor"`
 	AllowRegister bool    `mapstructure:"allowRegister"`
