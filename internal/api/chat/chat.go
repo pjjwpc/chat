@@ -415,26 +415,20 @@ func (o *Api) CreateRtcIngress(c *gin.Context) {
 		return
 	}
 	if o.Livekit == nil {
-		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit not configured"))
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("rtc not configured"))
 		return
 	}
-	info, err := o.Livekit.CreateIngress(c.Request.Context(), req.RoomName, req.ParticipantIdentity, req.ParticipantName)
-	if err != nil {
-		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg(err.Error()))
+	// 自建 SRS 方案：流名固定为 {roomName}_{participantIdentity}。
+	// 小程序推 RTMP，桌面端用同一流名走 WHIP/WHEP，不再需要 LiveKit Ingress。
+	base := o.Livekit.GetIngressRTMPBase()
+	if base == "" {
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("rtc ingress RTMP base not configured"))
 		return
 	}
-	pushURL := info.Url
-	if pushURL == "" {
-		base := o.Livekit.GetIngressRTMPBase()
-		if base != "" && info.StreamKey != "" {
-			pushURL = base + "/" + info.StreamKey
-		}
-	}
+	streamKey := req.RoomName + "_" + req.ParticipantIdentity
 	apiresp.GinSuccess(c, &createIngressResp{
-		IngressID: info.IngressId,
-		URL:       info.Url,
-		StreamKey: info.StreamKey,
-		PushURL:   pushURL,
+		StreamKey: streamKey,
+		PushURL:   base + "/" + streamKey,
 	})
 }
 
@@ -457,27 +451,22 @@ func (o *Api) StartRtcEgress(c *gin.Context) {
 		return
 	}
 	if o.Livekit == nil {
-		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit not configured"))
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("rtc not configured"))
 		return
 	}
+	// 自建 SRS 方案：对端流名固定为 {roomName}_{participantId}，
+	// SRS 负责 RTC→RTMP 转封装，这里只生成播放地址，不再调用 Egress。
 	streamKey := req.RoomName + "_" + req.ParticipantID
-	publishURL := o.Livekit.BuildEgressStreamURL(streamKey)
-	if publishURL == "" {
-		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit egress RTMP base not configured"))
-		return
-	}
 	playbackURL := o.Livekit.BuildPlaybackURL(streamKey)
 	if playbackURL == "" {
-		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("livekit playback RTMP base not configured"))
+		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg("rtc playback RTMP base not configured"))
 		return
 	}
-	info, err := o.Livekit.StartParticipantRtmpEgress(c.Request.Context(), req.RoomName, req.ParticipantID, publishURL)
-	if err != nil {
-		apiresp.GinError(c, errs.ErrInternalServer.WrapMsg(err.Error()))
-		return
+	publishURL := o.Livekit.BuildEgressStreamURL(streamKey)
+	if publishURL == "" {
+		publishURL = playbackURL
 	}
 	apiresp.GinSuccess(c, &startEgressResp{
-		EgressID:    info.EgressId,
 		PublishURL:  publishURL,
 		PlaybackURL: playbackURL,
 		StreamKey:   streamKey,
